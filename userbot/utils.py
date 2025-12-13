@@ -138,11 +138,11 @@ def admin_cmd(pattern=None, **args):
 
     # get the pattern from the decorator
     if pattern is not None:
-        if pattern.startswith("\#"):
+        if pattern.startswith(r"\#"):
             # special fix for snip.py
             args["pattern"] = re.compile(pattern)
         else:
-            args["pattern"] = re.compile("\." + pattern)
+            args["pattern"] = re.compile(r"\." + pattern)
             cmd = "." + pattern
             try:
                 CMD_LIST[file_test].append(cmd)
@@ -180,6 +180,7 @@ import asyncio
 from userbot import bot
 from traceback import format_exc
 from time import gmtime, strftime
+import time
 import math
 import subprocess
 import sys

@@ -77,17 +77,8 @@ async def _(event):
     # logger.info(required_file_name)
     if required_file_name:
         # Check if token file exists, if not create it by requesting authorization code
-        try:
-            with open(G_DRIVE_TOKEN_FILE) as f:
-                pass
-        except IOError:
-            storage = await create_token_file(G_DRIVE_TOKEN_FILE, event)
-            http = authorize(G_DRIVE_TOKEN_FILE, storage)
-            f = open(G_DRIVE_TOKEN_FILE, "r")
-            token_file_data = f.read()
-            await event.client.send_message(int(Var.PRIVATE_GROUP_ID), "Please add Var AUTH_TOKEN_DATA with the following as the value:\n\n`" + token_file_data + "`")
+        http = await get_http_auth(event)
         # Authorize, get file parameters, upload file and print out result URL for download
-        http = authorize(G_DRIVE_TOKEN_FILE, None)
         file_name, mime_type = file_ops(required_file_name)
         # required_file_name will have the full path
         # Sometimes API fails to retrieve starting URI, we wrap it.
@@ -106,17 +97,7 @@ async def sch(event):
     if CLIENT_ID is None or CLIENT_SECRET is None:
         await event.edit("This module requires credentials from https://da.gd/so63O. Aborting!")
         return False    
-    try:
-        with open(G_DRIVE_TOKEN_FILE) as f:
-            pass
-    except IOError:
-        storage = await create_token_file(G_DRIVE_TOKEN_FILE, event)
-        http = authorize(G_DRIVE_TOKEN_FILE, storage)
-        f = open(G_DRIVE_TOKEN_FILE, "r")
-        token_file_data = f.read()
-        await event.client.send_message(int(Var.PRIVATE_GROUP_ID), "Please add Var AUTH_TOKEN_DATA with the following as the value:\n\n`" + token_file_data + "`")
-        # Authorize, get file parameters, upload file and print out result URL for download
-    http = authorize(G_DRIVE_TOKEN_FILE, None)    
+    http = await get_http_auth(event)
     input_str = event.pattern_match.group(1).strip()
     await event.edit("Searching for {} in G-Drive.".format(input_str))
     if parent_id is not None:
@@ -161,19 +142,8 @@ async def _(event):
         return
     input_str = event.pattern_match.group(1)
     if os.path.isdir(input_str):
-        # TODO: remove redundant code
-        #
-        if Var.AUTH_TOKEN_DATA is not None:
-            with open(G_DRIVE_TOKEN_FILE, "w") as t_file:
-                t_file.write(Var.AUTH_TOKEN_DATA)
         # Check if token file exists, if not create it by requesting authorization code
-        storage = None
-        if not os.path.isfile(G_DRIVE_TOKEN_FILE):
-            storage = await create_token_file(G_DRIVE_TOKEN_FILE, event)
-        http = authorize(G_DRIVE_TOKEN_FILE, storage)
-        f = open(G_DRIVE_TOKEN_FILE, "r")
-        token_file_data = f.read()
-        await event.client.send_message(int(Var.PRIVATE_GROUP_ID), "Please add Var AUTH_TOKEN_DATA with the following as the value:\n\n`" + token_file_data + "`")
+        http = await get_http_auth(event)
         # Authorize, get file parameters, upload file and print out result URL for download
         # first, create a sub-directory
         await event.edit("Uploading `{}` to G-Drive...".format(input_str))
@@ -230,6 +200,21 @@ def file_ops(file_path):
     mime_type = mime_type if mime_type else "text/plain"
     file_name = file_path.split("/")[-1]
     return file_name, mime_type
+
+
+async def get_http_auth(event):
+    if Var.AUTH_TOKEN_DATA is not None and not os.path.isfile(G_DRIVE_TOKEN_FILE):
+        with open(G_DRIVE_TOKEN_FILE, "w") as t_file:
+            t_file.write(Var.AUTH_TOKEN_DATA)
+    if not os.path.isfile(G_DRIVE_TOKEN_FILE):
+        storage = await create_token_file(G_DRIVE_TOKEN_FILE, event)
+        http = authorize(G_DRIVE_TOKEN_FILE, storage)
+        with open(G_DRIVE_TOKEN_FILE, "r") as f:
+            token_file_data = f.read()
+        await event.client.send_message(int(Var.PRIVATE_GROUP_ID), "Please add Var AUTH_TOKEN_DATA with the following as the value:\n\n`" + token_file_data + "`")
+    else:
+        http = authorize(G_DRIVE_TOKEN_FILE, None)
+    return http
 
 
 async def create_token_file(token_file, event):

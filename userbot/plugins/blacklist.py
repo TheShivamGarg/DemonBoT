@@ -19,6 +19,14 @@ async def on_new_message(event):
     # TODO: exempt admins from locks
     name = event.raw_text
     snips = sql.get_chat_blacklist(event.chat_id)
+    if not snips:
+        return
+    try:
+        perms = await event.client.get_permissions(event.chat_id, event.sender_id)
+        if perms.is_admin or perms.is_creator:
+            return
+    except Exception:
+        pass
     for snip in snips:
         pattern = r"( |^|[^\w])" + re.escape(snip) + r"( |$|[^\w])"
         if re.search(pattern, name, flags=re.IGNORECASE):
